@@ -8,7 +8,7 @@
  * https://www.zugzwang.org/modules/default
  *
  * @author Gustaf Mossakowski <gustaf@koenige.org>
- * @copyright Copyright © 2010, 2013-2024 Gustaf Mossakowski
+ * @copyright Copyright © 2010, 2013-2026 Gustaf Mossakowski
  * @license http://opensource.org/licenses/lgpl-3.0.html LGPL-3.0
  *
  * Variables
@@ -45,6 +45,12 @@ function mod_default_make_sqlquery($params) {
 				if (in_array($statement, ['INSERT INTO', 'DELETE FROM']))
 					$statement = substr($statement, 0, strpos($statement, ' '));
 				$result['action'] = wrap_text(ucfirst(strtolower($statement)));
+				if (is_array($success)) {
+					if (array_key_exists('rows', $success))
+						$result['rows'] = $success['rows'];
+					if (!empty($success['id']))
+						$result['id_value'] = $success['id'];
+				}
 			} else {
 				$warnings = wrap_db_warnings('list');
 				if ($warnings) {

@@ -23,7 +23,7 @@
 
 %%% elseif action %%%
 <p>%%% text "%s was successful" action %%%%%% if rows %%%: 
-%%% text "%d rows affected" rows %%%
+%%% text "%d rows affected" rows %%%%%% endif %%%%%% if id_value %%%
 %%% text " (ID: %s)" id_value %%%%%% endif %%%</p>
 
 %%% else %%%
