@@ -6,7 +6,7 @@
 # https://www.zugzwang.org/modules/default
 #
 # @author Gustaf Mossakowski <gustaf@koenige.org>
-# @copyright Copyright © 2025 Gustaf Mossakowski
+# @copyright Copyright © 2025-2026 Gustaf Mossakowski
 # @license http://opensource.org/licenses/lgpl-3.0.html LGPL-3.0
 #
 # Variables
@@ -33,6 +33,10 @@ be a simple, pre-formatted string as well.
 Each module needs to have a template, too:
 `templates/search-<module>.template.txt`. Here, the results can be
 printed out using `%%% loop ratings %%%`
+
+A record stays in the search unless its parameters contain `search=0`. Webpages
+with `search=0` are also left out of the sitemap. A module search function
+should use the same rule for its own records.
 
 ## Settings
 
