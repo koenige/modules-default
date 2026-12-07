@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Zugzwang Project -- default module\n"
-"POT-Creation-Date: 2026-12-06 10:58+0000\n"
+"POT-Creation-Date: 2026-12-07 21:14+0000\n"
 "PO-Revision-Date: \n"
 "Language-Team: \n"
 "Language: en\n"
@@ -1345,6 +1345,7 @@ msgid "Show full history"
 msgstr ""
 
 #: templates/dbupdate.template.txt:25
+#: templates/maillog.template.txt:28
 #: templates/maintenance-logs.template.txt:43
 msgid "Date"
 msgstr ""
@@ -1628,36 +1629,45 @@ msgstr ""
 msgid "Logfile does not exist: %s"
 msgstr ""
 
-#: templates/maillog.template.txt:24
-msgid "Mail"
-msgstr ""
-
-#: templates/maillog.template.txt:39
-msgid "Resend mail"
-msgstr ""
-
-#: templates/maillog.template.txt:44
-#: templates/maintenance-logs.template.txt:67
-msgid "No lines"
-msgstr ""
-
-#: templates/maillog.template.txt:49
+#: templates/maillog.template.txt:19
+#: templates/maillog.template.txt:58
 #: templates/maintenance-logs.template.txt:34
 #: templates/maintenance-logs.template.txt:72
 msgid "Delete all lines"
 msgstr ""
 
-#: templates/maillog.template.txt:50
+#: templates/maillog.template.txt:29
+msgid "From"
+msgstr ""
+
+#: templates/maillog.template.txt:30
+msgid "To"
+msgstr ""
+
+#: templates/maillog.template.txt:31
+msgid "Subject"
+msgstr ""
+
+#: templates/maillog.template.txt:44
+msgid "Resend mail"
+msgstr ""
+
+#: templates/maillog.template.txt:53
+#: templates/maintenance-logs.template.txt:67
+msgid "No lines"
+msgstr ""
+
+#: templates/maillog.template.txt:59
 #: templates/maintenance-logs.template.txt:73
 msgid "Delete selected lines"
 msgstr ""
 
-#: templates/maillog.template.txt:51
+#: templates/maillog.template.txt:60
 #: templates/maintenance-logs.template.txt:74
 msgid "Select all"
 msgstr ""
 
-#: templates/maillog.template.txt:52
+#: templates/maillog.template.txt:61
 #: templates/maintenance-logs.template.txt:75
 msgid "Deselect all"
 msgstr ""
@@ -2265,12 +2275,22 @@ msgstr ""
 msgid "Mail Log"
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:51
+#: zzbrick_make/maillog.inc.php:45
 msgid "The mail was sent again."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:147
+#: zzbrick_make/maillog.inc.php:237
+#: zzbrick_make/maillog.inc.php:252
 msgid "Mail was not sent."
+msgstr ""
+
+#: zzbrick_make/maillog.inc.php:304
+msgid "File %s is not writable."
+msgstr ""
+
+#: zzbrick_make/maillog.inc.php:310
+#: zzbrick_make/maillog.inc.php:327
+msgid "%d mails deleted."
 msgstr ""
 
 #: zzbrick_make/sqlquery.inc.php:60

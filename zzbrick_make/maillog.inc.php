@@ -99,19 +99,17 @@ function mod_default_make_maillog($params) {
  *
  * @param string $logfile
  * @return array
- *		array mails: per mail no. list of first line, last line, first byte, length in bytes
+ *		array mails: per mail no. list of first byte, length in bytes
  *		array found: mail nos. matching search
- *		int lines: number of lines in file
  */
 function mod_default_make_maillog_index($logfile) {
 	$separator = trim(wrap_mail_separator());
 	$index = [
 		'mails' => [],
-		'found' => [],
-		'lines' => 0
+		'found' => []
 	];
 	$handle = fopen($logfile, 'rb');
-	$current = NULL;
+	$start = NULL;
 	$mail_closed = false;
 	$raw = '';
 	while (true) {
@@ -119,20 +117,19 @@ function mod_default_make_maillog_index($logfile) {
 		$line = fgets($handle);
 		if ($line === false) break;
 		$trimmed = trim($line);
-		if ($trimmed !== '' AND (!$current OR $mail_closed)) {
+		if ($trimmed !== '' AND (!isset($start) OR $mail_closed)) {
 			// start of a new mail
-			if ($current)
-				mod_default_make_maillog_index_add($index, $current, $index['lines'] - 1, $position, $raw);
-			$current = [$index['lines'], $position];
+			if (isset($start))
+				mod_default_make_maillog_index_add($index, $start, $position, $raw);
+			$start = $position;
 			$mail_closed = false;
 			$raw = '';
 		}
-		if ($current AND !empty($_GET['q'])) $raw .= $line;
+		if (isset($start) AND !empty($_GET['q'])) $raw .= $line;
 		if ($trimmed === $separator) $mail_closed = true;
-		$index['lines']++;
 	}
-	if ($current)
-		mod_default_make_maillog_index_add($index, $current, $index['lines'] - 1, ftell($handle), $raw);
+	if (isset($start))
+		mod_default_make_maillog_index_add($index, $start, ftell($handle), $raw);
 	fclose($handle);
 	return $index;
 }
@@ -141,15 +138,14 @@ function mod_default_make_maillog_index($logfile) {
  * add a mail to index, check if it matches search
  *
  * @param array $index
- * @param array $current first line, first byte
- * @param int $last_line
- * @param int $end_byte
+ * @param int $start first byte
+ * @param int $end first byte after mail
  * @param string $raw mail content, only if searched
  * @return void
  */
-function mod_default_make_maillog_index_add(&$index, $current, $last_line, $end_byte, $raw) {
+function mod_default_make_maillog_index_add(&$index, $start, $end, $raw) {
 	$mail_no = count($index['mails']);
-	$index['mails'][$mail_no] = [$current[0], $last_line, $current[1], $end_byte - $current[1]];
+	$index['mails'][$mail_no] = [$start, $end - $start];
 	if (!empty($_GET['q'])) {
 		$mail = mod_default_make_maillog_parse($raw);
 		if (!mod_default_make_maillog_searched($mail)) return;
@@ -267,10 +263,7 @@ function mod_default_make_maillog_resend($logfile, $index, $mail_no) {
  */
 function mod_default_make_maillog_delete($logfile, $index, $mail_nos) {
 	$mails = mod_default_make_maillog_verified($logfile, $index, $mail_nos);
-	$lines = [];
-	foreach ($mails as $mail)
-		$lines[] = $mail['lines'];
-	return wrap_file_delete_line($logfile, $lines);
+	return mod_default_make_maillog_delete_bytes($logfile, $index, array_keys($mails));
 }
 
 /**
@@ -304,12 +297,8 @@ function mod_default_make_maillog_verified($logfile, $index, $mail_nos) {
  * @return string
  */
 function mod_default_make_maillog_delete_all($logfile, $index) {
-	if (!empty($_GET['q'])) {
-		$lines = [];
-		foreach ($index['found'] as $mail_no)
-			$lines[] = sprintf('%d-%d', $index['mails'][$mail_no][0], $index['mails'][$mail_no][1]);
-		return wrap_file_delete_line($logfile, $lines);
-	}
+	if (!empty($_GET['q']))
+		return mod_default_make_maillog_delete_bytes($logfile, $index, $index['found']);
 
 	if (!is_writable($logfile))
 		return wrap_text('File %s is not writable.', ['values' => $logfile]);
@@ -318,21 +307,37 @@ function mod_default_make_maillog_delete_all($logfile, $index) {
 	ftruncate($handle, 0);
 	flock($handle, LOCK_UN);
 	fclose($handle);
-	return wrap_text('%d lines deleted.', ['values' => $index['lines']]);
+	return wrap_text('%d mails deleted.', ['values' => count($index['mails'])]);
+}
+
+/**
+ * delete mails from log by their byte ranges
+ *
+ * @param string $logfile
+ * @param array $index
+ * @param array $mail_nos
+ * @return string
+ */
+function mod_default_make_maillog_delete_bytes($logfile, $index, $mail_nos) {
+	$ranges = [];
+	foreach ($mail_nos as $mail_no)
+		$ranges[] = $index['mails'][$mail_no];
+	$error = wrap_file_delete_bytes($logfile, $ranges);
+	if ($error) return $error;
+	return wrap_text('%d mails deleted.', ['values' => count($ranges)]);
 }
 
 /**
  * read a single mail from log file
  *
  * @param resource $handle
- * @param array $position first line, last line, first byte, length in bytes
+ * @param array $position first byte, length in bytes
  * @return array
  */
 function mod_default_make_maillog_read($handle, $position) {
-	$raw = stream_get_contents($handle, $position[3], $position[2]);
+	$raw = stream_get_contents($handle, $position[1], $position[0]);
 	$mail = mod_default_make_maillog_parse($raw);
 	$mail['hash'] = sha1($raw);
-	$mail['lines'] = sprintf('%d-%d', $position[0], $position[1]);
 	return $mail;
 }
 
