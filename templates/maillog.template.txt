@@ -15,35 +15,44 @@
 %%% if logfile_inexistent %%%
 <p>%%% text "Logfile does not exist: %s" logfile wrap_html_escape %%%</p>
 
+%%% elseif deleteall_url %%%
+<form action="%%% item deleteall_url %%%" method="POST"><input type="submit" name="deleteall" value="%%% text Delete all lines %%%?%%% item deleteall_filter " Search: %s" %%%"></form>
+%%% script default/form-submit-once.js %%%
+
 %%% else %%%
 %%% item message "<p class='error'>%s</p>" %%%
 
 <form action="" method="POST">
 <table class="data"><thead><tr>
 <th>[]</th>
-<th>%%% text Mail %%%</th>
-</thead>
-<tbody>
+<th>%%% text Date %%%</th>
+<th>%%% text From %%%</th>
+<th>%%% text To %%%</th>
+<th>%%% text Subject %%%</th>
+<th></th>
+</tr></thead>
 %%% if mails %%%
 %%% loop mails %%%
-<tr class="%%% loopposition uneven un %%%even">
-<td><label for="line%%% item no %%%" class="blocklabel"><input type="checkbox" name="line[%%% item m_no %%%]" value="%%% item m_start %%%-%%% item m_end %%%" id="line%%% item m_no %%%"></label></td>
-<td>
-<pre class="mail-body">
-<strong>Date:</strong> %%% item Date format=html_escape %%% 
-<strong>To:</strong> %%% item To format=html_escape %%% 
-<strong>Subject:</strong> %%% item Subject format=html_escape %%% 
-<strong>From:</strong> %%% item From format=html_escape %%% 
-
-<div class="moretext">%%% item m_msg format=html_escape %%%</div></pre>
-<p class="mail-resend"><input type="submit" value="%%% text Resend mail %%%" name="resend[%%% item m_no %%%]"></p>
-</td>
+<tbody>
+<tr class="mail-head %%% loopposition uneven un %%%even">
+<td><label for="mail%%% item no %%%" class="blocklabel"><input type="checkbox" name="mail[%%% item no %%%]" value="1" id="mail%%% item no %%%"></label>
+<input type="hidden" name="hash[%%% item no %%%]" value="%%% item hash %%%"></td>
+<td class="mail-date">%%% item date %%%</td>
+<td class="mail-address">%%% item from %%%</td>
+<td class="mail-address">%%% item to %%%</td>
+<td class="mail-subject"><strong>%%% item subject %%%</strong></td>
+<td class="mail-resend"><button type="submit" name="resend" value="%%% item no %%%">%%% text Resend mail %%%</button></td>
 </tr>
+<tr class="mail-text %%% loopposition uneven un %%%even">
+<td></td>
+<td colspan="5"><div class="moretext"><pre class="mail-body">%%% item message %%%</pre></div></td>
+</tr>
+</tbody>
 %%% loop end %%%
 %%% else %%%
-<tr><td colspan="2">%%% text No lines %%%</td></tr>
+<tbody><tr><td colspan="6">%%% text No lines %%%</td></tr></tbody>
 %%% endif %%%
-</tbody></table>
+</table>
 
 %%% if total_rows %%%
 <p class="delete-all"><a href="%%% setting request_uri %%%%%% page qsdelimiter %%%deleteall">%%% text Delete all lines %%%</a></p>

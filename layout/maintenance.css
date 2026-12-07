@@ -47,11 +47,24 @@
 					color: var(--color-error); }
 
 /* maillog.template.txt */
+#zzform.mail-log table.data
+					{ width: 100%; }
+#zzform.mail-log .mail-text td
+					{ padding-top: 0; }
+.mail-log .mail-date
+					{ white-space: nowrap; }
+.mail-log .mail-address
+					{ overflow-wrap: anywhere; }
+.mail-log .moretext
+					{ font-family: monospace, monospace; font-size: .9em;
+					line-height: 1.5; max-width: 80ch; }
+#zzform.mail-log .moretext_hidden
+					{ max-height: 4.5em; }
 .mail-log .mail-body
-					{ overflow: auto; white-space: pre-wrap; margin: 0;
-					padding-top: .25em; overflow-wrap: break-word; max-width: 80ch; }
+					{ display: inline; font: inherit; white-space: pre-wrap;
+					margin: 0; overflow-wrap: break-word; }
 .mail-log .mail-resend
-					{ text-align: right; }
+					{ text-align: right; white-space: nowrap; }
 
 /* textupdate.template.txt */
 .maintenance .pot-diff
