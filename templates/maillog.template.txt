@@ -12,6 +12,29 @@
 # translate_pot = admin
 #
 <div id="zzform" class="maintenance mail-log">
+%%% if split_message %%%
+<p>%%% item split_message %%%</p>
+%%% if split_years %%%
+<ul>
+%%% loop split_years %%%
+<li>%%% item year %%%: %%% item mails %%% %%% text mails %%%, %%% item bytes format=bytes %%%</li>
+%%% loop end %%%
+</ul>
+%%% endif %%%
+%%% endif %%%
+
+%%% if legacy %%%
+<form action="" method="POST"><p><input type="submit" name="split" value="%%% text Split the old mail log by year %%%"> (%%% item legacy_size format=bytes %%%)</p></form>
+%%% endif %%%
+
+%%% if years %%%
+<p class="years">
+%%% loop years %%%
+%%% if current %%%<strong>%%% item year %%%</strong>%%% else %%%<a href="?maillog&amp;year=%%% item year %%%">%%% item year %%%</a>%%% endif %%%
+%%% loop end %%%
+</p>
+%%% endif %%%
+
 %%% if logfile_inexistent %%%
 <p>%%% text "Logfile does not exist: %s" logfile wrap_html_escape %%%</p>
 

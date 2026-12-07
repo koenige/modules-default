@@ -8,7 +8,7 @@
  * https://www.zugzwang.org/modules/default
  *
  * @author Gustaf Mossakowski <gustaf@koenige.org>
- * @copyright Copyright © 2021-2025 Gustaf Mossakowski
+ * @copyright Copyright © 2021-2026 Gustaf Mossakowski
  * @license http://opensource.org/licenses/lgpl-3.0.html LGPL-3.0
  *
  * Variables
@@ -43,8 +43,11 @@ function mod_default_errorlogs() {
 	}
 
 	if (wrap_setting('log_mail')) {
-		$data['mail_log_filesize'] = file_exists(wrap_setting('log_dir').'/mail.log')
-			? filesize(wrap_setting('log_dir').'/mail.log') : 0;		
+		$files = array_merge(
+			glob(wrap_setting('log_dir').'/mail.log') ?: [],
+			glob(wrap_setting('log_dir').'/mail/*.log') ?: []
+		);
+		$data['mail_log_filesize'] = array_sum(array_map('filesize', $files));
 	}
 	if (wrap_setting('zzform_upload_log')) {
 		$data['upload_log_filesize'] = file_exists(wrap_setting('log_dir').'/zzform/upload.log')

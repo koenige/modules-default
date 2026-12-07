@@ -25,22 +25,34 @@
 function mod_default_make_maillog($params) {
 	$page['title'] = wrap_text('Mail Log');
 	$page['breadcrumbs'][]['title'] = wrap_text('Mail Log');
-	$page['query_strings'] = ['limit', 'mail_sent', 'q', 'scope', 'deleteall'];
+	$page['query_strings'] = ['limit', 'mail_sent', 'q', 'scope', 'deleteall', 'year'];
 	$page['extra']['css'][] = 'default/maintenance.css';
-	$logfile = wrap_setting('log_dir').'/mail.log';
-	if (!file_exists($logfile)) {
-		$data = [
-			'logfile' => $logfile,
-			'logfile_inexistent' => true
-		];
-		$page['text'] = wrap_template('maillog', $data);
-		return $page;
-	}
-
 	zzform_list_init();
 	wrap_include('file', 'zzwrap');
 	$data = [];
 	$data['message'] = '';
+
+	$legacy = wrap_setting('log_dir').'/mail.log';
+	if (!empty($_POST['split']) AND file_exists($legacy))
+		list($data['split_message'], $data['split_years']) = mod_default_make_maillog_split($legacy);
+	$data['legacy'] = file_exists($legacy);
+	if ($data['legacy'])
+		$data['legacy_size'] = filesize($legacy);
+
+	$years = mod_default_make_maillog_years();
+	$year = $_GET['year'] ?? '';
+	if (!in_array($year, $years, true)) $year = date('Y');
+	foreach ($years as $value)
+		$data['years'][] = ['year' => $value, 'current' => $value === $year];
+
+	$logfile = wrap_mail_log_file($year);
+	if (!file_exists($logfile)) {
+		$data['logfile'] = $logfile;
+		$data['logfile_inexistent'] = true;
+		$page['text'] = wrap_template('maillog', $data);
+		return $page;
+	}
+
 	if (!empty($_GET['mail_sent']))
 		$data['message'] = wrap_text('The mail was sent again.');
 
@@ -92,6 +104,162 @@ function mod_default_make_maillog($params) {
 	$page['text'] = wrap_template('maillog', $data);
 	$page['text'] .= wrap_template('zzform-foot');
 	return $page;
+}
+
+/**
+ * years with a mail log file, "unknown" last
+ *
+ * @return array
+ */
+function mod_default_make_maillog_years() {
+	$years = [];
+	foreach (glob(dirname(wrap_mail_log_file()).'/*.log') ?: [] as $file) {
+		$year = basename($file, '.log');
+		if (wrap_mail_log_file($year)) $years[] = $year;
+	}
+	sort($years);
+	return $years;
+}
+
+/**
+ * split mail.log into one file per year
+ *
+ * run after new mail goes to the year files, so nothing appends to mail.log
+ * @param string $legacy path of mail.log
+ * @return array message, list of years with mails, bytes
+ */
+function mod_default_make_maillog_split($legacy) {
+	set_time_limit(0);
+	ignore_user_abort(true);
+	$free = disk_free_space(dirname($legacy));
+	if ($free !== false AND $free < filesize($legacy))
+		return [wrap_text('Not enough free disk space to split the mail log.'), []];
+
+	$dir = dirname(wrap_mail_log_file());
+	wrap_mkdir($dir);
+	list($error, $years) = mod_default_make_maillog_split_copy($legacy, $dir);
+	ksort($years);
+	$years = array_values($years);
+	if ($error) return [$error, $years];
+
+	$current = date('Y');
+	foreach ($years as $stat) {
+		if ($stat['year'] === $current) continue;
+		$target = wrap_mail_log_file($stat['year']);
+		if (!rename($dir.'/'.$stat['year'].'.log.splitting', $target))
+			return [wrap_text('Cannot write %s.', ['values' => $target]), $years];
+	}
+	$pending = $dir.'/'.$current.'.log.splitting';
+	if (file_exists($pending) AND !mod_default_make_maillog_split_join($pending, wrap_mail_log_file()))
+		return [wrap_text('Cannot write %s.', ['values' => wrap_mail_log_file()]), $years];
+	if (!unlink($legacy))
+		return [wrap_text('Cannot write %s.', ['values' => $legacy]), $years];
+	return [wrap_text('Mail log split by year.'), $years];
+}
+
+/**
+ * copy each mail from the old log to a .log.splitting file for its year
+ *
+ * @param string $legacy
+ * @param string $dir
+ * @return array error message, per year: year, mails, bytes
+ */
+function mod_default_make_maillog_split_copy($legacy, $dir) {
+	$source = fopen($legacy, 'rb');
+	if (!$source)
+		return [wrap_text('Cannot open %s for reading.', ['values' => $legacy]), []];
+
+	$separator = trim(wrap_mail_separator());
+	$handles = [];
+	$years = [];
+	$error = '';
+	$mail = '';
+	$date = '';
+	$have_mail = false;
+	$mail_closed = false;
+	while (($line = fgets($source)) !== false) {
+		$trimmed = trim($line);
+		if ($trimmed !== '' AND (!$have_mail OR $mail_closed)) {
+			// start of a new mail
+			if ($have_mail) {
+				$error = mod_default_make_maillog_split_write($handles, $years, $dir, $date, $mail);
+				if ($error) break;
+				$mail = '';
+			}
+			$have_mail = true;
+			$mail_closed = false;
+			$date = '';
+		}
+		$mail .= $line;
+		if ($date === '' AND str_starts_with($trimmed, 'Date:'))
+			$date = trim(substr($trimmed, 5));
+		if ($trimmed === $separator) $mail_closed = true;
+	}
+	if ($have_mail AND !$error)
+		$error = mod_default_make_maillog_split_write($handles, $years, $dir, $date, $mail);
+	fclose($source);
+	foreach ($handles as $handle) fclose($handle);
+	return [$error, $years];
+}
+
+/**
+ * append one mail to the .log.splitting file for its year
+ *
+ * @param array $handles open files per year
+ * @param array $years per year: year, mails, bytes
+ * @param string $dir
+ * @param string $date Date header, year in server timezone
+ * @param string $mail
+ * @return string error message, empty on success
+ */
+function mod_default_make_maillog_split_write(&$handles, &$years, $dir, $date, $mail) {
+	$time = $date ? strtotime($date) : false;
+	$year = $time ? date('Y', $time) : 'unknown';
+	$path = $dir.'/'.$year.'.log.splitting';
+	if (!isset($handles[$year])) {
+		$handle = fopen($path, 'wb');
+		if (!$handle) return wrap_text('Cannot write %s.', ['values' => $path]);
+		$handles[$year] = $handle;
+		$years[$year] = ['year' => $year, 'mails' => 0, 'bytes' => 0];
+	}
+	if (fwrite($handles[$year], $mail) !== strlen($mail))
+		return wrap_text('Cannot write %s.', ['values' => $path]);
+	$years[$year]['mails']++;
+	$years[$year]['bytes'] += strlen($mail);
+	return '';
+}
+
+/**
+ * put the old mails of the current year in front of mail logged since the change
+ *
+ * rewrites the same locked file, so an append waiting on LOCK_EX lands at the end
+ * @param string $pending old mails of the current year
+ * @param string $yearfile
+ * @return bool
+ */
+function mod_default_make_maillog_split_join($pending, $yearfile) {
+	$handle = fopen($yearfile, 'c+b');
+	if (!$handle) return false;
+	if (!flock($handle, LOCK_EX)) {
+		fclose($handle);
+		return false;
+	}
+	$recent = stream_get_contents($handle);
+	$source = fopen($pending, 'rb');
+	$success = false;
+	if ($recent !== false AND $source) {
+		rewind($handle);
+		$copied = stream_copy_to_stream($source, $handle);
+		$success = ($copied === filesize($pending)
+			AND fwrite($handle, $recent) === strlen($recent)
+			AND ftruncate($handle, $copied + strlen($recent))
+			AND fflush($handle));
+	}
+	if ($source) fclose($source);
+	flock($handle, LOCK_UN);
+	fclose($handle);
+	if ($success) unlink($pending);
+	return $success;
 }
 
 /**

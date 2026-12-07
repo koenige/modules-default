@@ -65,6 +65,9 @@
 					margin: 0; overflow-wrap: break-word; }
 .mail-log .mail-resend
 					{ text-align: right; white-space: nowrap; }
+.mail-log .years a,
+.mail-log .years strong
+					{ margin-right: .75rem; }
 
 /* textupdate.template.txt */
 .maintenance .pot-diff

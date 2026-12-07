@@ -60,6 +60,6 @@
 %%% endif %%%
 <tr class="even">
 <td class="block480">%%% text Logging (Mail) %%%</td>
-<td class="block480">%%% if setting log_mail %%%<strong>log folder<a href="?maillog">/mail.log</a></strong> (%%% item mail_log_filesize format=bytes %%%)%%% else %%%%%% text disabled %%%%%% endif %%%</td>
+<td class="block480">%%% if setting log_mail %%%<strong>log folder<a href="?maillog">/mail/</a></strong> (%%% item mail_log_filesize format=bytes %%%)%%% else %%%%%% text disabled %%%%%% endif %%%</td>
 </tr>
 </tbody></table>
