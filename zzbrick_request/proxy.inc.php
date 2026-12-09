@@ -79,11 +79,9 @@ function mod_default_proxy_forward($url, $ext) {
 		'headers' => []
 	];
 	foreach (apache_request_headers() as $key => $header) {
-		if (in_array($key, ['Cookie', 'Host'])) continue;
+		if (in_array(strtolower($key), ['cookie', 'host', 'content-length', 'content-type'])) continue;
 		$settings['headers'][] = sprintf('%s: %s', ucfirst($key), $header);
 	}
-	if (isset($_SERVER['CONTENT_LENGTH']))
-		$settings['headers'][] = sprintf('Content-Length: %s', $_SERVER['CONTENT_LENGTH']);
 	if (isset($_SERVER['CONTENT_TYPE']))
 		$settings['headers'][] = sprintf('Content-Type: %s', $_SERVER['CONTENT_TYPE']);
 
