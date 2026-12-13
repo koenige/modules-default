@@ -341,9 +341,12 @@ qs	string	msclkid
 # .well-known URLs and sitemaps are normally not linked from a webpage
 404	begin	/.well-known
 404	end	/sitemap.xml
+404	end	/sitemap.txt
+404	end	/sitemaps.xml
 404	end	-sitemap.xml
 404	end	/sitemap.xml.gz
 404	end	/sitemap_index.xml
+404	end	/sitemap_index.xml.gz
 404	end	/sitemap-index.xml
 404	end	/sitemap1.xml
 404	begin	/security.txt
