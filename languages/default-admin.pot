@@ -2307,17 +2307,17 @@ msgstr ""
 msgid "Cannot open %s for reading."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:424
-#: zzbrick_make/maillog.inc.php:439
+#: zzbrick_make/maillog.inc.php:465
+#: zzbrick_make/maillog.inc.php:480
 msgid "Mail was not sent."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:491
+#: zzbrick_make/maillog.inc.php:532
 msgid "File %s is not writable."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:497
-#: zzbrick_make/maillog.inc.php:514
+#: zzbrick_make/maillog.inc.php:538
+#: zzbrick_make/maillog.inc.php:555
 msgid "%d mails deleted."
 msgstr ""
 

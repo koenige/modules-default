@@ -333,12 +333,10 @@ function mod_default_make_maillog_searched($mail) {
 	if (array_key_exists($scope, $fields))
 		return mf_default_searched($mail['headers'][$fields[$scope]['header']] ?? '');
 
-	// Date header is RFC1123 in GMT; the list shows the local date
+	// Date header is RFC1123 in GMT; match a prefix of the local date the list shows
 	$date = mod_default_make_maillog_datetime($mail['headers']['Date'] ?? '');
-	$query = trim($_GET['q']);
-	$query = str_replace('T', ' ', $query);
-	if (preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?$/', $query)
-		AND str_starts_with($date, $query)) return true;
+	$query = mod_default_make_maillog_date_query();
+	if ($query AND str_starts_with($date, $query)) return true;
 
 	foreach ($mail['headers'] as $value) {
 		if (mf_default_searched($value)) return true;
@@ -374,11 +372,10 @@ function mod_default_make_maillog_search_fields() {
  */
 function mod_default_make_maillog_display($mail, $mail_no) {
 	$date = mod_default_make_maillog_datetime($mail['headers']['Date'] ?? '');
-	if ($date) $date = substr($date, 0, 16);
 	return [
 		'no' => $mail_no,
 		'hash' => $mail['hash'],
-		'date' => zz_mark_search_string($date, 'date'),
+		'date' => mod_default_make_maillog_date_html($date),
 		'from' => mod_default_make_maillog_html($mail['headers']['From'] ?? '', 'from'),
 		'to' => mod_default_make_maillog_html($mail['headers']['To'] ?? '', 'to'),
 		'subject' => mod_default_make_maillog_html($mail['headers']['Subject'] ?? '', 'subject'),
@@ -387,7 +384,31 @@ function mod_default_make_maillog_display($mail, $mail_no) {
 }
 
 /**
- * Date header as local YYYY-MM-DD HH:ii:ss, same value the list shows
+ * local datetime for the list, search prefix marked
+ *
+ * The list shows minutes. A query with seconds, or with T instead of a space,
+ * still marks the visible part that matched.
+ *
+ * @param string $datetime YYYY-MM-DD HH:ii:ss
+ * @return string
+ */
+function mod_default_make_maillog_date_html($datetime) {
+	$shown = $datetime ? substr($datetime, 0, 16) : '';
+	if (!empty($_GET['export'])) return $shown;
+
+	$query = mod_default_make_maillog_date_query();
+	if (!$query) return zz_mark_search_string($shown, 'date');
+	if (!str_starts_with($datetime, $query)) return zz_mark_search_string($shown, 'date');
+
+	$length = strlen($query);
+	if ($length > strlen($shown)) $length = strlen($shown);
+	$marked = substr($shown, 0, $length);
+	$rest = substr($shown, $length);
+	return '<span class="highlight">'.$marked.'</span>'.$rest;
+}
+
+/**
+ * Date header as local YYYY-MM-DD HH:ii:ss
  *
  * @param string $date RFC1123 date
  * @return string
@@ -396,6 +417,26 @@ function mod_default_make_maillog_datetime($date) {
 	if (!$date) return '';
 	if (strtotime($date) === false) return '';
 	return wrap_date($date, 'rfc1123->datetime');
+}
+
+/**
+ * search query when it is a prefix of the local datetime
+ *
+ * Year, month, day, hour, minute or second, each component complete.
+ * T between date and time is treated as a space.
+ *
+ * @return string normalized query, or empty
+ */
+function mod_default_make_maillog_date_query() {
+	if (empty($_GET['q'])) return '';
+	$scope = $_GET['scope'] ?? '';
+	if (array_key_exists($scope, mod_default_make_maillog_search_fields())) return '';
+
+	$query = trim($_GET['q']);
+	$query = str_replace('T', ' ', $query);
+	if (!preg_match('/^\d{4}(?:-\d{2}(?:-\d{2}(?: \d{2}(?::\d{2}(?::\d{2})?)?)?)?)?$/', $query))
+		return '';
+	return $query;
 }
 
 /**
