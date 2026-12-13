@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Zugzwang Project -- default module\n"
-"POT-Creation-Date: 2026-12-07 23:52+0000\n"
+"POT-Creation-Date: 2026-12-08 00:04+0000\n"
 "PO-Revision-Date: \n"
 "Language-Team: \n"
 "Language: en\n"
@@ -2307,17 +2307,17 @@ msgstr ""
 msgid "Cannot open %s for reading."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:405
-#: zzbrick_make/maillog.inc.php:420
+#: zzbrick_make/maillog.inc.php:424
+#: zzbrick_make/maillog.inc.php:439
 msgid "Mail was not sent."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:472
+#: zzbrick_make/maillog.inc.php:491
 msgid "File %s is not writable."
 msgstr ""
 
-#: zzbrick_make/maillog.inc.php:478
-#: zzbrick_make/maillog.inc.php:495
+#: zzbrick_make/maillog.inc.php:497
+#: zzbrick_make/maillog.inc.php:514
 msgid "%d mails deleted."
 msgstr ""
 

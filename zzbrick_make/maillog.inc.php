@@ -333,6 +333,13 @@ function mod_default_make_maillog_searched($mail) {
 	if (array_key_exists($scope, $fields))
 		return mf_default_searched($mail['headers'][$fields[$scope]['header']] ?? '');
 
+	// Date header is RFC1123 in GMT; the list shows the local date
+	$date = mod_default_make_maillog_datetime($mail['headers']['Date'] ?? '');
+	$query = trim($_GET['q']);
+	$query = str_replace('T', ' ', $query);
+	if (preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}(?::\d{2})?)?$/', $query)
+		AND str_starts_with($date, $query)) return true;
+
 	foreach ($mail['headers'] as $value) {
 		if (mf_default_searched($value)) return true;
 	}
@@ -366,17 +373,29 @@ function mod_default_make_maillog_search_fields() {
  * @return array
  */
 function mod_default_make_maillog_display($mail, $mail_no) {
-	$date = $mail['headers']['Date'] ?? '';
-	if ($date) $date = substr(wrap_date($date, 'rfc1123->datetime'), 0, 16);
+	$date = mod_default_make_maillog_datetime($mail['headers']['Date'] ?? '');
+	if ($date) $date = substr($date, 0, 16);
 	return [
 		'no' => $mail_no,
 		'hash' => $mail['hash'],
-		'date' => $date,
+		'date' => zz_mark_search_string($date, 'date'),
 		'from' => mod_default_make_maillog_html($mail['headers']['From'] ?? '', 'from'),
 		'to' => mod_default_make_maillog_html($mail['headers']['To'] ?? '', 'to'),
 		'subject' => mod_default_make_maillog_html($mail['headers']['Subject'] ?? '', 'subject'),
 		'message' => mod_default_make_maillog_html($mail['message'], 'message')
 	];
+}
+
+/**
+ * Date header as local YYYY-MM-DD HH:ii:ss, same value the list shows
+ *
+ * @param string $date RFC1123 date
+ * @return string
+ */
+function mod_default_make_maillog_datetime($date) {
+	if (!$date) return '';
+	if (strtotime($date) === false) return '';
+	return wrap_date($date, 'rfc1123->datetime');
 }
 
 /**
