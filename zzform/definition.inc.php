@@ -205,7 +205,6 @@ function mf_default_categories_restrict(&$values, $type, $category_path = NULL) 
 		ORDER BY sequence, path';
 	$sql = sprintf($sql, $category_path ?? $type);
 	$lines = wrap_db_fetch($sql, 'category_id', 'numeric');
-	$last_category_id = $lines ? end($lines)['category_id'] : null;
 	$new = [];
 	$filtered = [];
 	foreach ($lines as $index => $line) {
@@ -229,8 +228,6 @@ function mf_default_categories_restrict(&$values, $type, $category_path = NULL) 
 			$line['path'] = $line['parameters']['alias'];
 		if ($pos = strrpos($line['path'], '/'))
 			$line['path'] = substr($line['path'], $pos + 1);
-		if ($last_category_id !== null AND $line['category_id'].'' === $last_category_id.'')
-			$line['last_category'] = true;
 		if (!empty($line['parameters']['split_title']) AND strstr($line['category'], ' / ')) {
 			$title = explode(' / ', $line['category']);
 			$line['category'] = !empty($line['reverse']) ? $title[1] : $title[0];
@@ -244,6 +241,10 @@ function mf_default_categories_restrict(&$values, $type, $category_path = NULL) 
 	}
 	foreach ($new as $pos => $association)
 		array_splice($filtered, $pos - 2, 0, [$association]);
+	if ($filtered) {
+		$filtered[0]['first_category'] = true;
+		$filtered[array_key_last($filtered)]['last_category'] = true;
+	}
 	$values[$type] = $filtered;
 	return true;
 }
