@@ -76,6 +76,9 @@
 # WordPress REST API via ?rest_route= (scanner probes, not wp-json path)
 qs	string	rest_route
 
+# WooCommerce product RSS feed (/feed/?post_type=product)
+404	begin	/feed/?post_type=product
+
 # Joomla
 404	end	/administrator/index.php
 404	all	/index.php?option=com_users&view=registration
@@ -567,6 +570,9 @@ qs	string_regex	DBMS_PIPE.RECEIVE_MESSAGE
 # Shopify maybe
 404	all	/index.json
 404	all	/collections.json
+
+# Shopify collection Atom feed (/collections/all.atom and other handles)
+404	regex	~^/collections/[^/?]+\.atom($|\?)~
 
 # Script from Nov 2025 looking for entry points, referer = search engine
 404	end	-phpinfo.php
